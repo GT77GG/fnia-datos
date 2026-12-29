@@ -1,0 +1,29 @@
+name: datos
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Bizzerowasnotavailable/fnia-nx
+      - name: Descargar el juego
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download juego --repo "$GITHUB_REPOSITORY" --dir descarga
+          if ls descarga/*.zip >/dev/null 2>&1; then unzip -o descarga/*.zip -d descarga; fi
+          cp "$(find descarga -type f -iname '*.exe' | head -n 1)" juego.exe
+      - name: Generar datos
+        run: |
+          python3 tools/extract/extract.py juego.exe build/extracted
+          mkdir -p salida
+          python3 tools/extract/pack.py build/extracted salida/pack.bin rm_game
+          python3 tools/extract/pack_sound.py build/extracted salida/snd.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: datos
+          path: salida/
+          retention-days: 1
